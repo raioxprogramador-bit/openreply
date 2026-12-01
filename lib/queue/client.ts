@@ -23,6 +23,9 @@ export function getRedisConnection(): Redis {
 export type CommentSource = "WEBHOOK" | "POLLING";
 
 export interface ProcessCommentJob {
+  // Manual recovery must never trigger other campaigns on the same post.
+  automationId?: string;
+  commentTimestamp?: string;
   accountConnectionId?: string;
   instagramAccountId: string;
   commentId: string;

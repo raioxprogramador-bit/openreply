@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AccountSelect, { type AccountOption } from "@/components/account-select";
 import { readCache, writeCache } from "@/lib/client-cache";
+import SyncCommentsButton from "@/components/sync-comments-button";
 
 interface Campaign {
   id: string;
@@ -510,6 +511,10 @@ export default function CampaignsPage() {
                 onClick={(e) => e.stopPropagation()}
               >
                 {/* Copy reel URL */}
+                <SyncCommentsButton
+                  campaignId={auto.id}
+                  disabled={!auto.isActive || auto.pendingNextReel || (!auto.postId && !auto.matchAnyPost)}
+                />
                 {auto.postUrl && (
                   <button
                     onClick={() => void copyReelUrl(auto)}

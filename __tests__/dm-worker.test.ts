@@ -291,6 +291,39 @@ beforeEach(() => {
   mockGetUserFollowStatus.mockResolvedValue(true);
 });
 
+describe("DM Worker — explicit comment recovery", () => {
+  it("only selects the requested active campaign and account connection", async () => {
+    await getProcessor()(createMockJob({
+      ...mockJobData,
+      automationId: "auto_789",
+      accountConnectionId: "ig_account_row_1",
+      commentTimestamp: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
+    }));
+    expect(mockPrisma.automation.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: "auto_789", isActive: true, instagramAccountId: "ig_account_row_1",
+        }),
+      }),
+    );
+    expect(mockSendPrivateReply).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    undefined, "", "invalid",
+    new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
+    new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+  ])("never sends a recovered comment outside the private reply window: %s", async (timestamp) => {
+    await getProcessor()(createMockJob({
+      ...mockJobData, automationId: "auto_789", commentTimestamp: timestamp,
+    }));
+    expect(mockPrisma.automation.findMany).not.toHaveBeenCalled();
+    expect(mockSendPrivateReply).not.toHaveBeenCalled();
+    expect(mockSendPrivateReplyWithButton).not.toHaveBeenCalled();
+    expect(mockSendPrivateReplyWithLinkButton).not.toHaveBeenCalled();
+  });
+});
+
 describe("DM Worker — comments left on an ad", () => {
   it("also matches the organic post the ad was created from", async () => {
     const processor = getProcessor();

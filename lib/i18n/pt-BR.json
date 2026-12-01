@@ -1,4 +1,11 @@
 {
+  "Sync comments": "Sincronizar comentários",
+  "Syncing comments": "Sincronizando…",
+  "Find comments from the last 7 days, including before activation, and send this campaign's configured messages and replies? Recorded comments and owner replies are skipped. Up to 30 comments are queued per batch, reading up to 800 per post. Any-post campaigns check the latest 10 posts; known ad copies may also be checked. The campaign must be active. Delivery depends on the worker and Instagram limits. Wait for processing before syncing again.": "Buscar comentários dos últimos 7 dias, inclusive anteriores à ativação, e enviar as mensagens e respostas configuradas nesta campanha? Comentários já registrados ou respondidos pela conta serão ignorados. Serão enfileirados até 30 por vez, lendo até 800 comentários por publicação. Campanhas de qualquer publicação verificam as 10 mais recentes; cópias de anúncios conhecidas também podem ser verificadas. A campanha precisa estar ativa. O envio depende do worker e dos limites do Instagram. Depois de processado o lote, você pode sincronizar novamente.",
+  "{count} comment(s) queued, not delivered. Up to 30 per batch; wait for processing before repeating.": "{count} comentário(s) colocado(s) na fila — não significa mensagem entregue. Até 30 por lote; aguarde o processamento antes de repetir.",
+  "A comment sync is already running. Please try again later.": "Já há uma sincronização em andamento. Aguarde e tente novamente.",
+  "Sync could not complete. Some comments may already be queued; check the logs before retrying. Requires admin access and an active campaign.": "Não foi possível concluir. Parte do lote pode ter entrado na fila; confira os registros antes de tentar novamente. É necessário acesso de administrador e campanha ativa.",
+  "The scan was incomplete. Check the logs and try again later.": "A consulta ficou incompleta. Confira os registros e tente novamente mais tarde.",
   " (capped at {count})": " (máximo de {count})",
   "% CTR": "% CTR",
   "(no text)": "(sem texto)",

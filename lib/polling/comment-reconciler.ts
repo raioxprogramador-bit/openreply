@@ -59,6 +59,34 @@ interface SweepStat {
   errors: string[];
 }
 
+/** Explicit recovery, scoped to the authorized workspace; never activates a campaign. */
+export async function syncCampaignComments(workspaceId: string, automationId: string) {
+  const automation = await prisma.automation.findFirst({
+    where: { id: automationId, workspaceId },
+    include: { instagramAccount: true },
+  });
+  if (!automation) return { error: "not_found" as const };
+  if (!automation.isActive || automation.pendingNextReel ||
+    (!automation.postId && !automation.matchAnyPost)) {
+    return { error: "inactive" as const };
+  }
+  const stat = await sweepCampaign({
+    automation,
+    sinceMs: Date.now() - 7 * 24 * 60 * 60 * 1000,
+    tokenCache: new Map(),
+    manual: true,
+  });
+  await recordSweep(workspaceId, stat);
+  // API responses contain counts only, never provider errors or account tokens.
+  return {
+    enqueued: stat.enqueued,
+    matched: stat.matched,
+    alreadyReplied: stat.alreadyReplied,
+    partial: stat.errors.length > 0,
+    limit: 30,
+  };
+}
+
 function errMessage(error: unknown): string {
   if (error instanceof MetaApiError)
     return `Meta ${error.code}: ${error.message}`;
@@ -120,6 +148,7 @@ async function sweepCampaign({
   automation,
   sinceMs,
   tokenCache,
+  manual = false,
 }: {
   automation: {
     id: string;
@@ -142,6 +171,7 @@ async function sweepCampaign({
   };
   sinceMs: number;
   tokenCache: Map<string, InstagramContext | null>;
+  manual?: boolean;
 }): Promise<SweepStat> {
   const account = automation.instagramAccount;
   const stat: SweepStat = {
@@ -192,6 +222,7 @@ async function sweepCampaign({
   const queue = getDMQueue();
 
   for (const mediaId of mediaIds) {
+    if (manual && stat.enqueued >= 30) break;
     let comments: InstagramComment[];
     try {
       comments = await getRecentMediaComments({
@@ -207,6 +238,10 @@ async function sweepCampaign({
     // Keep only comments that (a) aren't the account's own, (b) match the
     // keyword, and (c) have no reply from the account owner yet.
     const needsAction = comments.filter((c) => {
+      if (manual) {
+        const timestamp = Date.parse(c.timestamp);
+        if (!Number.isFinite(timestamp) || timestamp < sinceMs || timestamp > Date.now()) return false;
+      }
       const authorId = c.from?.id;
       if (!authorId || authorId === account.instagramId) return false;
 
@@ -249,6 +284,9 @@ async function sweepCampaign({
       },
     });
     const handledSet = new Set(logs.filter((log) => {
+      // Recovery is not a retry tool: leave every existing attempt untouched,
+      // including pending, failed and unconfirmed deliveries.
+      if (manual) return true;
       const dmStopped = log.status === "SENT" || log.status === "SKIPPED_PLAN_LIMIT" ||
         log.dmDeliveryUnconfirmed || log.attempts >= MAX_COMMENT_SEND_ATTEMPTS ||
         (log.status === "FAILED" && hasLegacyUnconfirmedDelivery(log.errorMessage));
@@ -261,7 +299,7 @@ async function sweepCampaign({
     const fresh = needsAction
       .filter((c) => !handledSet.has(c.id))
       .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
-      .slice(0, MAX_NEW_PER_SWEEP);
+      .slice(0, manual ? 30 - stat.enqueued : MAX_NEW_PER_SWEEP);
 
     for (const c of fresh) {
       // No deterministic jobId here: a retained completed/failed job from an
@@ -270,6 +308,7 @@ async function sweepCampaign({
       // above and by the worker's atomic, durable per-leg claims. Send attempts
       // are counted in DmLog across jobs, so a sweep cannot reset the budget.
       await queue.add("process-comment", {
+        ...(manual ? { automationId: automation.id, commentTimestamp: c.timestamp } : {}),
         instagramAccountId: account.instagramId,
         accountConnectionId: account.id,
         commentId: c.id,

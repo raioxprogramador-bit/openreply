@@ -1,4 +1,11 @@
 {
+  "Sync comments": "同步留言",
+  "Syncing comments": "正在同步…",
+  "Find comments from the last 7 days, including before activation, and send this campaign's configured messages and replies? Recorded comments and owner replies are skipped. Up to 30 comments are queued per batch, reading up to 800 per post. Any-post campaigns check the latest 10 posts; known ad copies may also be checked. The campaign must be active. Delivery depends on the worker and Instagram limits. Wait for processing before syncing again.": "搜尋最近 7 天（包含啟用前）的留言，並傳送此活動設定的訊息與回覆？已記錄或已由帳號回覆的留言將略過。每批最多排入 30 則，每篇最多讀取 800 則留言。所有貼文活動只檢查最近 10 篇貼文，也可能檢查已知的廣告副本。活動必須啟用。傳送取決於工作程序與 Instagram 限制。處理完成後可再次同步。",
+  "{count} comment(s) queued, not delivered. Up to 30 per batch; wait for processing before repeating.": "已將 {count} 則留言排入佇列，並不代表訊息已送達。每批最多 30 則，請等待處理後再試。",
+  "A comment sync is already running. Please try again later.": "同步正在進行，請稍後再試。",
+  "Sync could not complete. Some comments may already be queued; check the logs before retrying. Requires admin access and an active campaign.": "無法完成。部分留言可能已排入佇列，重試前請查看紀錄。需要管理員權限且活動必須啟用。",
+  "The scan was incomplete. Check the logs and try again later.": "查詢未完整完成，請查看紀錄並稍後重試。",
   " (capped at {count})": "（最多顯示 {count} 則）",
   "% CTR": "% 點擊率",
   "(no text)": "（無文字內容）",

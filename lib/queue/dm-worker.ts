@@ -288,9 +288,17 @@ async function processComment(job: Job<ProcessCommentJob>): Promise<void> {
   } = job.data;
   const requeueAttempt = job.data.requeueAttempt ?? 0;
 
+  // Recheck at delivery time: a recovered comment can expire while queued.
+  if (job.data.automationId) {
+    const timestamp = Date.parse(job.data.commentTimestamp ?? "");
+    if (!Number.isFinite(timestamp) || timestamp > Date.now() ||
+      Date.now() - timestamp >= 7 * 24 * 60 * 60 * 1000) return;
+  }
+
   const automations = await prisma.automation.findMany({
     where: {
       ...connectionScope(job.data),
+      ...(job.data.automationId ? { id: job.data.automationId } : {}),
       // Match campaigns bound to this specific post, plus any-post campaigns.
       // A comment left on an ad carries the ad's own media id, while the
       // campaign is bound to the post the ad was created from, so both ids
